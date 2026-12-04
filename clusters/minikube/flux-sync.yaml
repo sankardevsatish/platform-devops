@@ -1,0 +1,30 @@
+# Connects Flux on the minikube cluster to this repository. Applied once by
+# hand (see README); after that Flux keeps the cluster in step with Git.
+#
+#   GitRepository  reads github.com/sankardevsatish/platform-devops (public, no credentials)
+#   Kustomization  applies everything in clusters/minikube/apps
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-devops
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/sankardevsatish/platform-devops
+  ref:
+    branch: main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps
+  namespace: flux-system
+spec:
+  interval: 5m
+  sourceRef:
+    kind: GitRepository
+    name: platform-devops
+  path: ./clusters/minikube/apps
+  prune: true # removing a file from Git removes it from the cluster
+  wait: true
+  timeout: 5m

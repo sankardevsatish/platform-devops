@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kanyakumari-tourism
+---
+# Flux's helm-controller installs and upgrades the chart from this repository.
+# Changing the chart or the values below in Git triggers an upgrade.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kanyakumari-tourism
+  namespace: kanyakumari-tourism
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: ./charts/kanyakumari-tourism
+      # Rebuild the chart on every new commit, not only when its version changes.
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: platform-devops
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    image:
+      # To deploy a specific build, set a tag pushed by githubactionscicd,
+      # e.g. main-20261204154627-67facee, and commit.
+      tag: latest
+    # Pull-only ACR token, created by hand in this namespace (see README).
+    imagePullSecrets:
+      - name: acr-pull
