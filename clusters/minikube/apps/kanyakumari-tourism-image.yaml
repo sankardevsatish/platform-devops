@@ -1,0 +1,33 @@
+# Flux watches ACR for new kanyakumari-tourism images.
+#
+# ImageRepository  lists the tags in ACR every minute, signing in with the
+#                  pull-only ACR token in the acr-pull secret (flux-system).
+# ImagePolicy      picks the newest tag pushed by the githubactionscicd
+#                  pipeline: main-<UTC timestamp>-<short sha>. The timestamp
+#                  puts tags in build order. "latest" and bare commit SHA tags
+#                  are ignored because they can't be ordered.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: kanyakumari-tourism
+  namespace: flux-system
+spec:
+  image: kanyakumari.azurecr.io/kanyakumari-tourism
+  interval: 1m
+  secretRef:
+    name: acr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: kanyakumari-tourism
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: kanyakumari-tourism
+  filterTags:
+    pattern: '^main-(?P<ts>[0-9]{14})-[a-f0-9]{7}$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc

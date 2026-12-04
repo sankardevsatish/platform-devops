@@ -1,6 +1,6 @@
 # platform-devops
 
-Flux deployment of microservices. Flux runs on a local minikube cluster, watches this repository and deploys each service with Helm. Images come from the private Azure Container Registry `kanyakumari.azurecr.io`, built by the [githubactionscicd](https://github.com/sankardevsatish/githubactionscicd) pipeline.
+Flux deployment of microservices. Flux runs on a local minikube cluster, watches this repository and deploys each service with Helm. Flux also watches the registry: when a newer image is pushed, it updates the tag in this repository and deploys it. Images come from the private Azure Container Registry `kanyakumari.azurecr.io`, built by the [githubactionscicd](https://github.com/sankardevsatish/githubactionscicd) pipeline.
 
 ```text
 githubactionscicd (merge to main)
@@ -26,8 +26,10 @@ minikube ── Flux ── GitRepository → Kustomization → HelmRelease → 
     └── minikube/
         ├── flux-sync.yaml            Connects Flux to this repo (applied once by hand)
         └── apps/
-            ├── kustomization.yaml    List of apps Flux runs on minikube
-            └── kanyakumari-tourism.yaml   Namespace + HelmRelease
+            ├── kustomization.yaml               List of everything Flux runs on minikube
+            ├── kanyakumari-tourism.yaml         Namespace + HelmRelease (image tag updated by Flux)
+            ├── kanyakumari-tourism-image.yaml   ImageRepository + ImagePolicy: watch ACR for new tags
+            └── image-update-automation.yaml     Commit new tags to Git
 ```
 
 ## How it works
@@ -110,12 +112,71 @@ Force an immediate sync instead of waiting for the interval:
 kubectl annotate --overwrite gitrepository/platform-devops -n flux-system reconcile.fluxcd.io/requestedAt="$(date +%s)"
 ```
 
-## Deploying a new image
+## Image automation: new images deploy themselves
 
-githubactionscicd pushes three tags per build: `main-<timestamp>-<sha>`, the commit SHA and `latest`.
+Flux watches ACR. When githubactionscicd pushes a newer image, Flux updates the tag in this repository and deploys it, with no manual step:
 
-- **Pinned (recommended):** set `values.image.tag` in `clusters/minikube/apps/kanyakumari-tourism.yaml` to the new `main-…` tag and merge. Flux upgrades the release, and Git shows exactly which build is running.
-- **latest:** the default. `pullPolicy: Always` pulls the newest `latest` whenever a pod starts; restart to pick it up: `kubectl rollout restart deployment/kanyakumari-tourism -n kanyakumari-tourism`.
+```text
+githubactionscicd merge to main
+  └─ pushes kanyakumari-tourism:main-20261205101500-abc1234 (plus the commit SHA and latest)
+        │  ImageRepository lists ACR tags every minute (acr-pull secret)
+        ▼
+     ImagePolicy: newest main-<timestamp>-<sha> tag = main-20261205101500-abc1234
+        │  ImageUpdateAutomation rewrites the marked line in
+        │  clusters/minikube/apps/kanyakumari-tourism.yaml and pushes a commit
+        ▼
+     commit by fluxcdbot: "Update kanyakumari-tourism image to main-20261205101500-abc1234"
+        │  Flux reads the commit (GitRepository → Kustomization)
+        ▼
+     HelmRelease upgrade → new pod with the new image
+```
+
+The line Flux edits is marked with a comment:
+
+```yaml
+tag: main-20261205101500-abc1234 # {"$imagepolicy": "flux-system:kanyakumari-tourism:tag"}
+```
+
+Only `main-<14-digit timestamp>-<7-char sha>` tags are considered, because the timestamp puts them in build order. `latest` and full commit SHA tags are ignored: `latest` is the same name on every build, so Flux can't tell it is newer. Until the first `main-…` tag is found, the release runs `latest`.
+
+### What image automation needs
+
+| Secret (namespace `flux-system`) | Used by | Holds |
+|---|---|---|
+| `acr-pull` | ImageRepository, to list tags in ACR | Pull-only ACR token (same as the app's secret) |
+| `flux-git-deploy-key` | ImageUpdateAutomation, to push the tag commit | SSH key whose public half is a **write** deploy key on this repository |
+
+Create the deploy key secret and print its public key:
+
+```bash
+flux create secret git flux-git-deploy-key -n flux-system \
+  --url=ssh://git@github.com/sankardevsatish/platform-devops --ssh-key-algorithm=ed25519
+```
+
+In GitHub, open **platform-devops → Settings → Deploy keys → Add deploy key**, paste the printed `ssh-ed25519 …` key, tick **Allow write access**, and click **Add key**.
+
+Create the ACR secret in `flux-system` as well (same token as the app):
+
+```bash
+read -rs ACR_TOKEN_PASSWORD
+kubectl create secret docker-registry acr-pull -n flux-system \
+  --docker-server=kanyakumari.azurecr.io \
+  --docker-username=flux-minikube-pull \
+  --docker-password="$ACR_TOKEN_PASSWORD"
+unset ACR_TOKEN_PASSWORD
+```
+
+If `main` has branch protection that blocks direct pushes, allow the deploy key to bypass it, or Flux can't push.
+
+### Check it
+
+```bash
+kubectl get imagerepository,imagepolicy,imageupdateautomation -n flux-system
+kubectl get imagepolicy kanyakumari-tourism -n flux-system -o jsonpath='{.status.latestRef.tag}'   # tag Flux picked
+git log --author=fluxcdbot --oneline                                                           # Flux's tag commits
+```
+
+To pause automatic updates, set `suspend: true` on the ImageUpdateAutomation and commit.
 
 ## Troubleshooting
 
@@ -125,3 +186,6 @@ githubactionscicd pushes three tags per build: `main-<timestamp>-<sha>`, the com
 | Pod `ErrImagePull` / `not found` | The tag doesn't exist in ACR. Check the tags under the repository in the portal. |
 | HelmRelease not ready | `kubectl describe helmrelease kanyakumari-tourism -n kanyakumari-tourism` shows the Helm error. |
 | Nothing deployed | `kubectl get gitrepository platform-devops -n flux-system` must be Ready, and `clusters/minikube` must exist on `main`. |
+| ImageRepository `401` | The `acr-pull` secret is missing in `flux-system`. |
+| ImagePolicy finds no tag | No `main-<timestamp>-<sha>` tag in ACR yet. Run the githubactionscicd pipeline on `main`. |
+| ImageUpdateAutomation can't push | Deploy key missing, not marked **Allow write access**, or `main` is protected. |

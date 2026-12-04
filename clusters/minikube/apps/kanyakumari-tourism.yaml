@@ -29,9 +29,10 @@ spec:
       retries: 3
   values:
     image:
-      # To deploy a specific build, set a tag pushed by githubactionscicd,
-      # e.g. main-20261204154627-67facee, and commit.
-      tag: latest
+      # Updated automatically by Flux image automation (the comment is its
+      # marker): when a newer main-<timestamp>-<sha> image appears in ACR,
+      # Flux writes its tag here, commits, and deploys it.
+      tag: latest # {"$imagepolicy": "flux-system:kanyakumari-tourism:tag"}
     # Pull-only ACR token, created by hand in this namespace (see README).
     imagePullSecrets:
       - name: acr-pull

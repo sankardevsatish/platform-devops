@@ -1,0 +1,29 @@
+# When the ImagePolicy finds a newer tag, Flux rewrites every line under
+# clusters/minikube marked with {"$imagepolicy": "flux-system:kanyakumari-tourism:tag"},
+# commits the change and pushes it. Flux then deploys that commit like any
+# other change, so Git always shows which image is running.
+#
+# It checks out and pushes to the branch of the platform-devops-write
+# GitRepository (see flux-sync.yaml), which uses a deploy key with write access.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: platform-devops
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: platform-devops-write
+  git:
+    commit:
+      author:
+        name: fluxcdbot
+        email: fluxcdbot@users.noreply.github.com
+      messageTemplate: |
+        Update kanyakumari-tourism image to {{ range .Changed.Changes }}{{ .NewValue }}{{ end }}
+
+        Automated by Flux image automation.
+  update:
+    path: ./clusters/minikube
+    strategy: Setters

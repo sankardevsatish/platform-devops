@@ -1,8 +1,10 @@
 # Connects Flux on the minikube cluster to this repository. Applied once by
 # hand (see README); after that Flux keeps the cluster in step with Git.
 #
-#   GitRepository  reads github.com/sankardevsatish/platform-devops (public, no credentials)
-#   Kustomization  applies everything in clusters/minikube/apps
+#   GitRepository platform-devops        reads the repo (public, no credentials)
+#   Kustomization apps                   applies everything in clusters/minikube/apps
+#   GitRepository platform-devops-write  same repo over SSH with a write deploy key,
+#                                        used only by image automation to push tag updates
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -28,3 +30,17 @@ spec:
   prune: true # removing a file from Git removes it from the cluster
   wait: true
   timeout: 5m
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-devops-write
+  namespace: flux-system
+spec:
+  interval: 5m
+  url: ssh://git@github.com/sankardevsatish/platform-devops
+  ref:
+    branch: main
+  # Deploy key with write access, created by hand (see README). Never in Git.
+  secretRef:
+    name: flux-git-deploy-key
