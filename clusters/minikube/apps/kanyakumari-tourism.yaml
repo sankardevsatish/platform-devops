@@ -32,7 +32,7 @@ spec:
       # Updated automatically by Flux image automation (the comment is its
       # marker): when a newer main-<timestamp>-<sha> image appears in ACR,
       # Flux writes its tag here, commits, and deploys it.
-      tag: main-20261204192144-4d2db5e # {"$imagepolicy": "flux-system:kanyakumari-tourism:tag"}
+      tag: main-20261204194236-c25ee23 # {"$imagepolicy": "flux-system:kanyakumari-tourism:tag"}
     # Pull-only ACR token, created by hand in this namespace (see README).
     imagePullSecrets:
       - name: acr-pull
