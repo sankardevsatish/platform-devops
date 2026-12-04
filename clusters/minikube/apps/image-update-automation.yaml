@@ -3,8 +3,8 @@
 # commits the change and pushes it. Flux then deploys that commit like any
 # other change, so Git always shows which image is running.
 #
-# It checks out and pushes to the branch of the platform-devops-write
-# GitRepository (see flux-sync.yaml), which uses a deploy key with write access.
+# It pushes directly to main through the platform-devops-write GitRepository
+# (see flux-sync.yaml), which uses a deploy key with write access.
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageUpdateAutomation
 metadata:
@@ -16,6 +16,12 @@ spec:
     kind: GitRepository
     name: platform-devops-write
   git:
+    # Always check out main and push the tag commit straight to main.
+    checkout:
+      ref:
+        branch: main
+    push:
+      branch: main
     commit:
       author:
         name: fluxcdbot
