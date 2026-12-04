@@ -1,0 +1,4 @@
+Kanyakumari tourism site deployed as {{ include "kanyakumari-tourism.fullname" . }} in namespace {{ .Release.Namespace }}.
+
+On minikube, open it with:
+  minikube service {{ include "kanyakumari-tourism.fullname" . }} -n {{ .Release.Namespace }}

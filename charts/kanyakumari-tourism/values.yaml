@@ -1,0 +1,46 @@
+replicaCount: 1
+
+image:
+  repository: kanyakumari.azurecr.io/kanyakumari-tourism
+  # Tags pushed by githubactionscicd: main-<timestamp>-<sha>, <commit sha>, latest.
+  tag: latest
+  # "latest" is reused on every push, so always check the registry for it.
+  pullPolicy: Always
+
+# ACR is private. This Kubernetes secret holds a pull-only ACR token and is
+# created by hand in the release namespace (see the repository README); it is
+# never stored in Git.
+imagePullSecrets:
+  - name: acr-pull
+
+service:
+  type: NodePort
+  port: 80
+
+# Port gunicorn listens on inside the container.
+containerPort: 8000
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

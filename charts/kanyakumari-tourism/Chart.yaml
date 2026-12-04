@@ -1,0 +1,6 @@
+apiVersion: v2
+name: kanyakumari-tourism
+description: Kanyakumari tourism website (Flask + gunicorn), image built by the githubactionscicd pipeline and stored in ACR.
+type: application
+version: 0.1.0
+appVersion: "latest"

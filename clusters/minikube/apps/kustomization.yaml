@@ -1,0 +1,7 @@
+# Everything Flux runs on the minikube cluster. Add one file per app.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - kanyakumari-tourism.yaml
+  - kanyakumari-tourism-image.yaml
+  - image-update-automation.yaml

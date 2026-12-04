@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kanyakumari-tourism.fullname" . }}
+  labels:
+    {{- include "kanyakumari-tourism.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+  selector:
+    {{- include "kanyakumari-tourism.selectorLabels" . | nindent 4 }}
