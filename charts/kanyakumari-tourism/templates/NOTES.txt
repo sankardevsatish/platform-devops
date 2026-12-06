@@ -1,4 +1,5 @@
 Kanyakumari tourism site deployed as {{ include "kanyakumari-tourism.fullname" . }} in namespace {{ .Release.Namespace }}.
 
-On minikube, open it with:
-  minikube service {{ include "kanyakumari-tourism.fullname" . }} -n {{ .Release.Namespace }}
+The service is ClusterIP (inside the cluster only). Open it with:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "kanyakumari-tourism.fullname" . }} 8080:{{ .Values.service.port }}
+then browse to http://localhost:8080

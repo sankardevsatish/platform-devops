@@ -1,20 +1,21 @@
 replicaCount: 1
 
+# Placeholders: the chart doesn't pick an image. Each release sets the image
+# in its own values (for minikube: clusters/minikube/apps/kanyakumari-tourism.yaml).
+# Rendering fails with a clear error if repository or tag is left empty.
 image:
-  repository: kanyakumari.azurecr.io/kanyakumari-tourism
-  # Tags pushed by githubactionscicd: main-<timestamp>-<sha>, <commit sha>, latest.
-  tag: latest
-  # "latest" is reused on every push, so always check the registry for it.
-  pullPolicy: Always
+  repository: ""   # e.g. myregistry.azurecr.io/my-app
+  tag: ""          # e.g. main-20261205101500-abc1234
+  pullPolicy: IfNotPresent
 
-# ACR is private. This Kubernetes secret holds a pull-only ACR token and is
-# created by hand in the release namespace (see the repository README); it is
-# never stored in Git.
-imagePullSecrets:
-  - name: acr-pull
+# Secrets for pulling from a private registry, set per release
+# (e.g. [{name: acr-pull}]). Empty for public images.
+imagePullSecrets: []
 
+# ClusterIP: reachable only inside the cluster. Use kubectl port-forward
+# (or an Ingress) to open it from your machine.
 service:
-  type: NodePort
+  type: ClusterIP
   port: 80
 
 # Port gunicorn listens on inside the container.
