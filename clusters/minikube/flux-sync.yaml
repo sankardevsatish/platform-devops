@@ -41,6 +41,5 @@ spec:
   url: ssh://git@github.com/sankardevsatish/platform-devops
   ref:
     branch: main
-  # Deploy key with write access, created by hand (see README). Never in Git.
   secretRef:
     name: flux-git-deploy-key
