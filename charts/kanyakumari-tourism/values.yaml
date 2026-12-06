@@ -1,24 +1,20 @@
 replicaCount: 1
 
-# Placeholders: the chart doesn't pick an image. Each release sets the image
-# in its own values (for minikube: clusters/minikube/apps/kanyakumari-tourism.yaml).
-# Rendering fails with a clear error if repository or tag is left empty.
+
 image:
-  repository: ""   # e.g. myregistry.azurecr.io/my-app
-  tag: ""          # e.g. main-20261205101500-abc1234
+  repository: ""   
+  tag: ""          
   pullPolicy: IfNotPresent
 
-# Secrets for pulling from a private registry, set per release
-# (e.g. [{name: acr-pull}]). Empty for public images.
+
 imagePullSecrets: []
 
-# ClusterIP: reachable only inside the cluster. Use kubectl port-forward
-# (or an Ingress) to open it from your machine.
+
 service:
   type: ClusterIP
   port: 80
 
-# Port gunicorn listens on inside the container.
+
 containerPort: 8000
 
 resources:

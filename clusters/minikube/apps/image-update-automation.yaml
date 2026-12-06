@@ -4,7 +4,7 @@
 # other change, so Git always shows which image is running.
 #
 # It pushes directly to main through the platform-devops-write GitRepository
-# (see flux-sync.yaml), which uses a deploy key with write access.
+# (flux-sync.yaml), which uses a deploy key with write access.
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageUpdateAutomation
 metadata:
