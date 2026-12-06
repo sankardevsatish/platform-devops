@@ -20,14 +20,14 @@ minikube ── Flux ── GitRepository → Kustomization → HelmRelease → 
 ├── charts/
 │   └── kanyakumari-tourism/          Helm chart for the site
 │       ├── Chart.yaml
-│       ├── values.yaml               Defaults: image, ACR pull secret, NodePort service, security settings
+│       ├── values.yaml               Defaults: image placeholders, ClusterIP service, security settings
 │       └── templates/                Deployment, Service, helpers, NOTES
 └── clusters/
     └── minikube/
         ├── flux-sync.yaml            Connects Flux to this repo (applied once by hand)
         └── apps/
             ├── kustomization.yaml               List of everything Flux runs on minikube
-            ├── kanyakumari-tourism.yaml         Namespace + HelmRelease (image tag updated by Flux)
+            ├── kanyakumari-tourism.yaml         Namespace + HelmRelease: image, pull secret (tag updated by Flux)
             ├── kanyakumari-tourism-image.yaml   ImageRepository + ImagePolicy: watch ACR for new tags
             └── image-update-automation.yaml     Commit new tags to Git
 ```
@@ -44,7 +44,7 @@ The registry is private, so the cluster needs credentials to pull the image. min
 
 - The token can only **read** images, so a leak can't push or delete anything.
 - It's stored as a Kubernetes `docker-registry` secret named `acr-pull` in the `kanyakumari-tourism` namespace.
-- The Deployment references it through `imagePullSecrets` (set in `values.yaml`).
+- The Deployment references it through `imagePullSecrets` (set in the HelmRelease values in `clusters/minikube/apps/kanyakumari-tourism.yaml`).
 - The secret is created by hand and **never committed to Git**.
 
 ### Create the token (once)
@@ -103,7 +103,13 @@ kubectl apply -f clusters/minikube/flux-sync.yaml
 ```bash
 kubectl get gitrepository,kustomization -n flux-system
 kubectl get helmrelease,pods,svc -n kanyakumari-tourism
-minikube service kanyakumari-tourism -n kanyakumari-tourism   # opens the site
+```
+
+The service is ClusterIP (inside the cluster only). To open the site from your Mac:
+
+```bash
+kubectl port-forward -n kanyakumari-tourism svc/kanyakumari-tourism 8080:80
+# then browse to http://localhost:8080
 ```
 
 Force an immediate sync instead of waiting for the interval:

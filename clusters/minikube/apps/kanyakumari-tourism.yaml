@@ -29,6 +29,9 @@ spec:
       retries: 3
   values:
     image:
+      repository: kanyakumari.azurecr.io/kanyakumari-tourism
+      # Every tag is unique (main-<timestamp>-<sha>), so a cached image is safe to reuse.
+      pullPolicy: IfNotPresent
       # Updated automatically by Flux image automation (the comment is its
       # marker): when a newer main-<timestamp>-<sha> image appears in ACR,
       # Flux writes its tag here, commits, and deploys it.
